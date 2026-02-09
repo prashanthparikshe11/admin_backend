@@ -1,0 +1,565 @@
+openapi: 3.0.3
+info:
+  title: MITRA API
+  version: 1.0.0
+  description: MITRA learning platform API (mobile + admin)
+servers:
+  - url: https://api.mitra.in/api/v1
+tags:
+  - name: Auth
+  - name: Users
+  - name: Products
+  - name: Content
+  - name: Live
+  - name: Tests
+  - name: Purchases
+  - name: Coupons
+  - name: Doubts
+  - name: Admin
+paths:
+  /auth/send-otp:
+    post:
+      tags: [Auth]
+      summary: Send OTP to phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone:
+                  type: string
+                  example: "+919876543210"
+      responses:
+        "200":
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  otpId: { type: string }
+                  success: { type: boolean }
+  /auth/verify-otp:
+    post:
+      tags: [Auth]
+      summary: Verify OTP and issue token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, otp, otpId]
+              properties:
+                phone: { type: string }
+                otp: { type: string }
+                otpId: { type: string }
+      responses:
+        "200":
+          description: Auth success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      tags: [Users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated
+  /users/home:
+    get:
+      tags: [Users]
+      summary: Home cockpit data
+      responses:
+        "200":
+          description: Home data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HomeResponse"
+  /products:
+    get:
+      tags: [Products]
+      summary: List products by category
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string, example: "sslc" }
+      responses:
+        "200":
+          description: Products list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+  /products/{id}:
+    get:
+      tags: [Products]
+      summary: Product details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+  /content:
+    get:
+      tags: [Content]
+      summary: List content items
+      parameters:
+        - in: query
+          name: subject
+          schema: { type: string }
+        - in: query
+          name: chapter
+          schema: { type: string }
+        - in: query
+          name: topic
+          schema: { type: string }
+      responses:
+        "200":
+          description: Content list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ContentItem" }
+  /content/{id}:
+    get:
+      tags: [Content]
+      summary: Content details (includes signed URL)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Content item
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentItem" }
+  /live:
+    get:
+      tags: [Live]
+      summary: List live classes
+      parameters:
+        - in: query
+          name: category
+          schema: { type: string }
+      responses:
+        "200":
+          description: Live list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LiveClass" }
+  /live/{id}/attendance:
+    post:
+      tags: [Live]
+      summary: Mark attendance
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Attendance marked
+  /tests:
+    get:
+      tags: [Tests]
+      summary: List tests
+      parameters:
+        - in: query
+          name: type
+          schema: { type: string, example: "chapter" }
+      responses:
+        "200":
+          description: Tests list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Test" }
+  /tests/{id}/start:
+    post:
+      tags: [Tests]
+      summary: Start test attempt
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Test attempt started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TestAttempt" }
+  /tests/{id}/submit:
+    post:
+      tags: [Tests]
+      summary: Submit test attempt
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answers:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      questionId: { type: string }
+                      selectedIndex: { type: integer }
+      responses:
+        "200":
+          description: Test result
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TestResult" }
+  /payments/create-order:
+    post:
+      tags: [Purchases]
+      summary: Create Razorpay order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [productId]
+              properties:
+                productId: { type: string }
+                couponCode: { type: string }
+      responses:
+        "200":
+          description: Order created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentOrder" }
+  /payments/verify:
+    post:
+      tags: [Purchases]
+      summary: Verify payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, paymentId, signature]
+              properties:
+                orderId: { type: string }
+                paymentId: { type: string }
+                signature: { type: string }
+      responses:
+        "200":
+          description: Payment verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Purchase" }
+  /coupons/open:
+    get:
+      tags: [Coupons]
+      summary: Get open coupon
+      responses:
+        "200":
+          description: Open coupon
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Coupon" }
+  /coupons/apply:
+    post:
+      tags: [Coupons]
+      summary: Apply coupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, productId]
+              properties:
+                code: { type: string }
+                productId: { type: string }
+      responses:
+        "200":
+          description: Coupon applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  discountedPrice: { type: number }
+                  coupon: { $ref: "#/components/schemas/Coupon" }
+  /doubts:
+    post:
+      tags: [Doubts]
+      summary: Create doubt ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoubtCreate"
+      responses:
+        "200":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Doubt" }
+    get:
+      tags: [Doubts]
+      summary: List user doubts
+      responses:
+        "200":
+          description: Doubts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Doubt" }
+  /admin/products:
+    post:
+      tags: [Admin]
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductCreate" }
+      responses:
+        "200":
+          description: Product created
+  /admin/content:
+    post:
+      tags: [Admin]
+      summary: Create content item
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContentCreate" }
+      responses:
+        "200":
+          description: Content created
+  /admin/live:
+    post:
+      tags: [Admin]
+      summary: Schedule live class
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LiveCreate" }
+      responses:
+        "200":
+          description: Live created
+  /admin/coupons:
+    post:
+      tags: [Admin]
+      summary: Create coupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CouponCreate" }
+      responses:
+        "200":
+          description: Coupon created
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        phone: { type: string }
+        role: { type: string, example: "student" }
+        category: { type: string, example: "sslc" }
+        grade: { type: string, example: "10th" }
+        examMonth: { type: string, example: "Mar 2027" }
+        language: { type: string, example: "kannada" }
+    UserUpdate:
+      type: object
+      properties:
+        examMonth: { type: string }
+        language: { type: string }
+        settings:
+          type: object
+          properties:
+            notifications: { type: boolean }
+            dataSaver: { type: boolean }
+    HomeResponse:
+      type: object
+      properties:
+        continueLearning: { $ref: "#/components/schemas/ContentItem" }
+        todayPlan:
+          type: array
+          items: { $ref: "#/components/schemas/PlanItem" }
+        nextLive: { $ref: "#/components/schemas/LiveClass" }
+        testOfDay: { $ref: "#/components/schemas/Test" }
+        upgrade:
+          type: object
+          properties:
+            show: { type: boolean }
+            productId: { type: string }
+    Product:
+      type: object
+      properties:
+        id: { type: string }
+        category: { type: string }
+        type: { type: string, example: "full_year" }
+        title: { type: string }
+        duration: { type: string }
+        pricing:
+          type: object
+          properties:
+            mrp: { type: number }
+            sale: { type: number }
+        features:
+          type: array
+          items: { type: string }
+        teachers:
+          type: array
+          items: { type: string }
+    ProductCreate:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+    ContentItem:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string, example: "video" }
+        title: { type: string }
+        subject: { type: string }
+        chapter: { type: string }
+        topic: { type: string }
+        duration: { type: integer }
+        access: { type: string, example: "free" }
+        signedUrl: { type: string }
+    ContentCreate:
+      allOf:
+        - $ref: "#/components/schemas/ContentItem"
+    LiveClass:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        teacher: { type: string }
+        subject: { type: string }
+        startTime: { type: string }
+        endTime: { type: string }
+        joinLink: { type: string }
+        recordingUrl: { type: string }
+    LiveCreate:
+      allOf:
+        - $ref: "#/components/schemas/LiveClass"
+    Test:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        type: { type: string, example: "chapter" }
+        duration: { type: integer }
+        totalMarks: { type: integer }
+    TestAttempt:
+      type: object
+      properties:
+        attemptId: { type: string }
+        startedAt: { type: string }
+        duration: { type: integer }
+    TestResult:
+      type: object
+      properties:
+        score: { type: integer }
+        accuracy: { type: number }
+        timePerQuestion: { type: number }
+        topicBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              topic: { type: string }
+              accuracy: { type: number }
+    PaymentOrder:
+      type: object
+      properties:
+        orderId: { type: string }
+        amount: { type: number }
+        currency: { type: string }
+        keyId: { type: string }
+    Purchase:
+      type: object
+      properties:
+        id: { type: string }
+        productId: { type: string }
+        amount: { type: number }
+        status: { type: string }
+    Coupon:
+      type: object
+      properties:
+        code: { type: string }
+        type: { type: string, example: "open" }
+        discount: { type: number }
+        validTill: { type: string }
+    CouponCreate:
+      allOf:
+        - $ref: "#/components/schemas/Coupon"
+    Doubt:
+      type: object
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        chapter: { type: string }
+        message: { type: string }
+        screenshotUrl: { type: string }
+        status: { type: string }
+    DoubtCreate:
+      allOf:
+        - $ref: "#/components/schemas/Doubt"
+    PlanItem:
+      type: object
+      properties:
+        type: { type: string, example: "lesson" }
+        title: { type: string }
+        contentId: { type: string }
